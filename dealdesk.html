@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DealDesk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;1,14..32,400&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--surface:#1a1f2e;--surface2:#1f2535;--surface3:#252c3d;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#f1f5f9;--text2:#94a3b8;--text3:#64748b;
+  --accent:#3b82f6;--accent-s:rgba(59,130,246,0.14);
+  --green:#22c55e;--green-s:rgba(34,197,94,0.12);
+  --amber:#f59e0b;--amber-s:rgba(245,158,11,0.12);
+  --red:#ef4444;--red-s:rgba(239,68,68,0.12);
+  --r:12px;--r-sm:8px;
+  --shadow:0 1px 3px rgba(0,0,0,0.4),0 1px 0 rgba(255,255,255,0.03) inset;
+  --shadow-lg:0 24px 64px rgba(0,0,0,0.65);
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column}
+@media(max-width:768px){html,body{height:100dvh;overflow:hidden}}
+
+/* ── LAYOUT ─────────────────────────────────────────── */
+.layout{display:flex;height:100%;overflow:hidden}
+.sidebar{width:216px;flex-shrink:0;background:rgba(13,15,20,0.96);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:0 10px 16px}
+.sidebar-logo{display:flex;align-items:center;gap:9px;padding:18px 8px 18px;font-size:15.5px;font-weight:700;letter-spacing:-0.025em;border-bottom:1px solid var(--border);margin-bottom:10px}
+.sidebar-nav{flex:1;display:flex;flex-direction:column;gap:2px}
+.sidebar-foot{display:flex;flex-direction:column;gap:2px;padding-top:10px;border-top:1px solid var(--border)}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;border:none;background:none;color:var(--text2);cursor:pointer;font-size:13.5px;font-family:inherit;font-weight:500;width:100%;text-align:left;transition:background 0.12s,color 0.12s;min-height:44px}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--accent-s);color:var(--accent)}
+
+/* ── MAIN ──────────────────────────────────────────── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.hdr{display:flex;align-items:center;gap:10px;padding:0 24px;height:54px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg)}
+.hdr-logo{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;letter-spacing:-0.025em;color:var(--text)}
+.hdr-sep{color:var(--border2);margin:0 4px}
+.hdr-sub{font-size:13px;color:var(--text3);font-weight:400}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.hdr-date{font-size:13px;color:var(--text2)}
+
+/* ── BUTTONS ───────────────────────────────────────── */
+.btn-icon{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;border:none;background:none;color:var(--text2);cursor:pointer;transition:background 0.12s,color 0.12s;flex-shrink:0}
+.btn-icon:hover{background:var(--surface2);color:var(--text)}
+.btn-p{display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border-radius:var(--r-sm);border:none;background:var(--accent);color:#fff;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;transition:opacity 0.12s;white-space:nowrap;min-height:34px}
+.btn-p:hover{opacity:0.85}
+.btn-g{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--r-sm);border:1px solid var(--border2);background:none;color:var(--text2);font-size:13px;font-weight:500;font-family:inherit;cursor:pointer;transition:background 0.12s,color 0.12s;white-space:nowrap;min-height:34px}
+.btn-g:hover,.btn-g.on{background:var(--surface2);color:var(--text)}
+.btn-g.on{border-color:var(--border2)}
+
+/* ── PAGE SCROLL ───────────────────────────────────── */
+.page{flex:1;overflow-y:auto;padding:24px}
+.page::-webkit-scrollbar{width:5px}
+.page::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:3px}
+.scroll-area{flex:1;overflow-y:auto}
+.scroll-area::-webkit-scrollbar{width:5px}
+.scroll-area::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:3px}
+
+/* ── CARDS ─────────────────────────────────────────── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;gap:8px}
+.card-title{font-size:14px;font-weight:600}
+.card-sub{font-size:12px;color:var(--text3);margin-top:3px}
+
+/* ── STAT CARDS ────────────────────────────────────── */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+.stat-label{font-size:11.5px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.stat-val{font-size:30px;font-weight:700;letter-spacing:-0.03em;line-height:1;margin-bottom:8px}
+.stat-suf{font-size:14px;font-weight:400;color:var(--text3);margin-left:6px}
+.stat-detail{font-size:12px;color:var(--text3);line-height:1.6}
+.stat-detail strong{color:var(--text2)}
+
+/* ── CALENDAR ──────────────────────────────────────── */
+.cal-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.cal-legend{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text3);flex-wrap:wrap}
+.cal-legend span{display:flex;align-items:center;gap:5px}
+.ldot{width:7px;height:7px;border-radius:50%;flex-shrink:0;display:inline-block}
+.cal-toggles{display:flex;gap:4px;margin-left:auto}
+.cal-toggles button{padding:5px 12px;border-radius:6px;border:1px solid var(--border2);background:none;color:var(--text2);font-size:12px;font-weight:500;font-family:inherit;cursor:pointer;transition:all 0.12s;min-height:30px}
+.cal-toggles button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.week-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.wday{background:var(--surface2);border-radius:8px;padding:8px 5px;min-height:80px}
+.wday.today{outline:1.5px solid var(--accent)}
+.wday-head{text-align:center;margin-bottom:6px}
+.wday-name{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;display:block}
+.wday-num{font-size:15px;font-weight:600;display:block}
+.wday.today .wday-num{color:var(--accent)}
+.evt-chip{border-left:2px solid var(--accent);border-radius:3px;padding:2px 5px;font-size:10px;color:var(--text2);margin-bottom:3px;display:flex;align-items:center;gap:3px;background:rgba(59,130,246,0.07);overflow:hidden}
+.evt-chip.corp{border-left-color:var(--amber);background:rgba(245,158,11,0.07);color:#fcd34d}
+.evt-chip.urg{border-left-color:var(--red);background:rgba(239,68,68,0.07);color:#fca5a5}
+.evt-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.wday-empty{font-size:11px;color:var(--text3);text-align:center;padding:10px 0}
+
+/* ── MONTH CALENDAR ────────────────────────────────── */
+.mcal-dows{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:3px}
+.mcal-dow{font-size:11px;color:var(--text3);text-align:center;padding:4px 0;font-weight:500}
+.mcal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.mcal-cell{min-height:68px;background:var(--surface2);border-radius:6px;padding:5px;overflow:hidden}
+.mcal-cell.pad{background:rgba(26,31,46,0.3);opacity:0.35}
+.mcal-cell.today{outline:1.5px solid var(--accent)}
+.mcal-num{font-size:11.5px;font-weight:500;color:var(--text2);margin-bottom:3px}
+.mcal-cell.today .mcal-num{color:var(--accent);font-weight:700}
+.mcal-evt{font-size:9.5px;border-left:2px solid;border-radius:2px;padding:1px 4px;margin-bottom:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mcal-more{font-size:9px;color:var(--text3)}
+
+/* ── CHARTS ────────────────────────────────────────── */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+
+/* ── ALERTS ────────────────────────────────────────── */
+.alert-title{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.ac{font-size:11px;background:var(--red-s);color:#fca5a5;padding:2px 8px;border-radius:99px;font-weight:600}
+.alert-row{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--red);border-radius:8px;margin-bottom:6px;cursor:pointer;transition:background 0.12s}
+.alert-row:hover{background:var(--surface2)}
+.alert-row.am{border-left-color:var(--amber)}
+.alert-when{font-size:12px;font-weight:600;color:#fca5a5;min-width:66px}
+.alert-row.am .alert-when{color:#fcd34d}
+.alert-mod{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--text3);min-width:72px}
+.alert-lbl{font-size:13px;color:var(--text2);flex:1}
+
+/* ── KANBAN ────────────────────────────────────────── */
+.kanban-outer{flex:1;min-height:0;overflow-x:auto;padding-bottom:6px}
+.kanban-outer::-webkit-scrollbar{height:5px}
+.kanban-outer::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:3px}
+.kanban{display:flex;gap:10px;height:100%;min-height:0}
+.kcol{flex:0 0 224px;display:flex;flex-direction:column;max-height:100%}
+.kcol-head{display:flex;align-items:center;justify-content:space-between;padding:0 2px;margin-bottom:8px}
+.kcol-head h4{font-size:11.5px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em}
+.kcnt{font-size:11px;font-weight:600;background:var(--surface2);color:var(--text3);padding:2px 7px;border-radius:99px}
+.kcards{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:2px 2px 8px;min-height:56px;border-radius:8px;transition:background 0.1s}
+.kcards::-webkit-scrollbar{width:3px}
+.kcards::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.06);border-radius:2px}
+.kcards.drag-over{background:rgba(59,130,246,0.07);outline:1px dashed var(--accent)}
+.k-empty{border:1px dashed var(--border);border-radius:8px;padding:18px 10px;text-align:center;font-size:11.5px;color:var(--text3);pointer-events:none}
+
+/* ── DEAL CARDS ────────────────────────────────────── */
+.dcard{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--green);border-radius:10px;padding:12px;cursor:pointer;transition:background 0.12s;user-select:none}
+.dcard:hover,.dcard.active{background:var(--surface2)}
+.dcard.urg-r{border-left-color:var(--red)}
+.dcard.urg-a{border-left-color:var(--amber)}
+.dcard-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px}
+.dcard-parties{font-size:11.5px;color:var(--text3);line-height:1.6;margin-bottom:7px}
+.dcard-parties b{color:var(--text2)}
+.dcard-foot{display:flex;align-items:center;justify-content:space-between;margin-top:7px}
+.dcard-dl{font-size:11.5px;color:var(--text2);display:flex;align-items:center;gap:4px}
+.dcard-dl.urg{color:#fca5a5}
+.dcard-dl.am{color:#fcd34d}
+.dcard-ck{font-size:11px;color:var(--text3);font-feature-settings:'tnum'}
+
+/* ── ROLE PILLS ────────────────────────────────────── */
+.pill{display:inline-flex;align-items:center;font-size:11px;font-weight:500;padding:2px 8px;border-radius:99px;border:1px solid;margin-bottom:5px}
+.pill-buy{color:#7dd3fc;background:rgba(56,189,248,0.08);border-color:rgba(56,189,248,0.22)}
+.pill-sel{color:#c4b5fd;background:rgba(167,139,250,0.08);border-color:rgba(167,139,250,0.22)}
+.pill-dd{color:#94a3b8;background:rgba(148,163,184,0.07);border-color:rgba(148,163,184,0.22)}
+
+/* ── STATUS BADGES ─────────────────────────────────── */
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:500;padding:3px 9px;border-radius:99px}
+.badge-g{background:var(--green-s);color:#86efac}
+.badge-a{background:var(--amber-s);color:#fcd34d}
+.badge-r{background:var(--red-s);color:#fca5a5}
+.tbadge{font-size:11px;font-weight:500;padding:2px 7px;border-radius:4px;cursor:pointer}
+.tb-p{background:var(--red-s);color:#fca5a5}
+.tb-c{background:var(--amber-s);color:#fcd34d}
+.tb-d{background:var(--green-s);color:#86efac}
+
+/* ── PROGRESS BAR ──────────────────────────────────── */
+.pbar{width:100%;background:rgba(255,255,255,0.06);border-radius:99px;overflow:hidden}
+.pfill{border-radius:99px;transition:width 0.3s}
+
+/* ── SOCIETY GRID ──────────────────────────────────── */
+.corp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.scard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;cursor:pointer;transition:background 0.12s;box-shadow:var(--shadow)}
+.scard:hover,.scard.active{background:var(--surface2)}
+.scard-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px}
+.scard-name{font-size:13.5px;font-weight:600;color:var(--text);line-height:1.35}
+.scard-cif{font-size:11px;color:var(--text3);margin-top:2px;font-feature-settings:'tnum'}
+.scard-stat{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text2);margin-bottom:6px}
+.scard-pg{display:flex;align-items:center;gap:8px;margin-top:10px}
+.scard-pgn{font-size:11px;color:var(--text3);white-space:nowrap;font-feature-settings:'tnum'}
+
+/* ── SLIDE-IN PANEL ────────────────────────────────── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;display:flex;justify-content:flex-end}
+.panel{width:420px;height:100%;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;box-shadow:var(--shadow-lg);animation:slide-in 0.22s cubic-bezier(0.2,0,0,1)}
+@keyframes slide-in{from{transform:translateX(100%)}to{transform:translateX(0)}}
+.panel-hd{padding:20px 20px 16px;border-bottom:1px solid var(--border);flex-shrink:0;display:flex;align-items:flex-start;gap:12px}
+.panel-ey{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent);margin-bottom:4px}
+.panel-ey.corp{color:var(--amber)}
+.panel-title{font-size:17px;font-weight:700;letter-spacing:-0.02em;line-height:1.25}
+.panel-meta{font-size:12px;color:var(--text3);margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.panel-body{flex:1;overflow-y:auto}
+.panel-body::-webkit-scrollbar{width:4px}
+.panel-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.07);border-radius:2px}
+
+/* ── SECTIONS ──────────────────────────────────────── */
+.sec{border-bottom:1px solid var(--border)}
+.sec-hd{display:flex;align-items:center;justify-content:space-between;padding:13px 20px;cursor:pointer;user-select:none;transition:background 0.1s}
+.sec-hd:hover{background:rgba(255,255,255,0.02)}
+.sec-ht{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.sec-cnt{font-size:11px;background:var(--surface2);color:var(--text3);padding:1px 7px;border-radius:99px;font-weight:500}
+.sec-body{padding:0 20px 14px}
+.sec-chev{display:inline-flex;transition:transform 0.18s}
+.sec-chev.closed{transform:rotate(-90deg)}
+.kv{width:100%;border-collapse:collapse;font-size:12.5px}
+.kv td:first-child{color:var(--text3);padding:4px 0;width:110px;vertical-align:top;white-space:nowrap}
+.kv td:last-child{color:var(--text2);padding:4px 0 4px 8px;line-height:1.5}
+.kv tr{border-bottom:1px solid var(--border)}
+.kv tr:last-child{border-bottom:none}
+
+/* ── DEADLINES ─────────────────────────────────────── */
+.dl-row{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-left:2px solid var(--accent);border-radius:4px;background:var(--surface2);margin-bottom:5px;font-size:12.5px;color:var(--text2)}
+.dl-date{font-size:12px;color:var(--text3);white-space:nowrap;margin-left:12px}
+
+/* ── CHECKLIST ─────────────────────────────────────── */
+.ck-prog{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ck-pct{font-size:13px;font-weight:600;min-width:36px}
+.cklist{display:flex;flex-direction:column;gap:5px}
+.ck-row{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:6px;cursor:pointer;transition:background 0.1s;font-size:12.5px;color:var(--text2)}
+.ck-row:hover{background:var(--surface2)}
+.ck-row.done{color:var(--text3)}
+.ck-row.done .ck-lbl{text-decoration:line-through}
+.ck-box{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--surface2);transition:all 0.12s}
+.ck-row.done .ck-box{background:var(--green);border-color:var(--green)}
+
+/* ── TASKS ─────────────────────────────────────────── */
+.task-list{display:flex;flex-direction:column;gap:6px}
+.task-row{background:var(--surface2);border-radius:8px;padding:10px 12px}
+.task-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.task-type{font-size:12.5px;font-weight:500;color:var(--text);flex:1;min-width:0}
+.task-date{font-size:11.5px;color:var(--text3);white-space:nowrap}
+.task-notes{font-size:12px;color:var(--text3);margin-top:5px;line-height:1.5}
+
+/* ── DOCS ──────────────────────────────────────────── */
+.doc-row{display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;background:var(--surface2);margin-bottom:5px}
+.doc-ico{width:32px;height:32px;border-radius:6px;background:var(--accent-s);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--accent)}
+.doc-name{font-size:12.5px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc-sz{font-size:11px;color:var(--text3);margin-top:1px}
+.notes-txt{font-size:12.5px;color:var(--text2);line-height:1.6;padding:4px 0}
+
+/* ── FORMS ─────────────────────────────────────────── */
+input,select,textarea{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--r-sm);color:var(--text);font-family:inherit;font-size:13px;padding:8px 11px;width:100%;outline:none;transition:border-color 0.12s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+input::placeholder,textarea::placeholder{color:var(--text3)}
+select option{background:var(--surface2)}
+.field-inline{background:transparent;border:none;padding:2px 4px;font-size:12.5px;color:var(--text);border-radius:4px;transition:background 0.1s}
+.field-inline:focus{background:var(--surface3);border:none;outline:1px solid var(--accent)}
+lbl{font-size:12px;font-weight:500;color:var(--text3);display:block;margin:12px 0 4px}
+lbl:first-child{margin-top:0}
+.form2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ── MODAL ─────────────────────────────────────────── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:24px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-lg);animation:fade-up 0.15s ease}
+@keyframes fade-up{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between}
+.modal-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+
+/* ── EMPTY STATE ───────────────────────────────────── */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 24px;text-align:center;gap:12px}
+.empty-ico{width:56px;height:56px;border-radius:16px;background:var(--surface2);display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.empty-h{font-size:16px;font-weight:600}
+.empty-s{font-size:13px;color:var(--text3);max-width:280px;line-height:1.6}
+
+/* ── FILTERS BAR ───────────────────────────────────── */
+.fbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:8px;flex-wrap:wrap}
+.fbar-l{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fbar-r{display:flex;align-items:center;gap:6px}
+
+/* ── MOBILE NAV ────────────────────────────────────── */
+.mob-nav{display:none}
+@media(max-width:768px){
+  .mob-nav{
+    display:flex;position:fixed;bottom:0;left:0;right:0;z-index:50;
+    background:rgba(13,15,20,0.97);border-top:1px solid var(--border);
+    padding:6px 0 max(6px,env(safe-area-inset-bottom));
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+  }
+  .mob-nav-btn{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:6px 4px;border:none;background:none;color:var(--text3);
+    font-size:10.5px;font-family:inherit;font-weight:500;cursor:pointer;
+    transition:color 0.12s;min-height:44px;justify-content:center
+  }
+  .mob-nav-btn.active{color:var(--accent)}
+  .mob-nav-btn svg{flex-shrink:0}
+}
+
+/* ── RESPONSIVE ────────────────────────────────────── */
+@media(max-width:1200px){.corp-grid{grid-template-columns:repeat(2,1fr)}.charts-row{grid-template-columns:1fr}}
+@media(max-width:900px){.stats{grid-template-columns:1fr 1fr}}
+@media(max-width:768px){
+  .sidebar{display:none}
+  .layout{height:calc(100dvh - 64px)}
+  .stats{grid-template-columns:1fr}
+  .corp-grid{grid-template-columns:1fr}
+  .charts-row{grid-template-columns:1fr}
+  .panel{width:100vw;height:100dvh}
+  .page{padding:14px 14px 80px}
+  .kanban-outer{overflow-x:auto;overflow-y:hidden}
+  .kanban{flex-direction:row;height:calc(100dvh - 260px)}
+  .kcol{flex:0 0 220px}
+  .kcards{max-height:calc(100dvh - 340px)}
+  .form2{grid-template-columns:1fr}
+  .hdr{padding:0 14px}
+  .week-strip{grid-template-columns:repeat(4,1fr)}
+  .fbar{flex-direction:column;align-items:flex-start}
+  .fbar-l{overflow-x:auto;width:100%;flex-wrap:nowrap;padding-bottom:4px}
+  .fbar-r{width:100%}
+  .fbar-r .btn-p{width:100%;justify-content:center}
+}
+@media(max-width:480px){
+  .week-strip{grid-template-columns:repeat(3,1fr)}
+  .hdr-date{display:none}
+  .stat-val{font-size:26px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+//  FIREBASE CONFIG
+//  Pega aquí tu configuración de Firebase (Firebase Console → Project Settings)
+// ═══════════════════════════════════════════════════════════════════════════
+const FIREBASE_CONFIG = {
+  apiKey:            "AIzaSyDC57zS4XGB6-qis21uD2Rni17oraONdQo",
+  authDomain:        "dealdesk-318e9.firebaseapp.com",
+  projectId:         "dealdesk-318e9",
+  storageBucket:     "dealdesk-318e9.firebasestorage.app",
+  messagingSenderId: "503511169119",
+  appId:             "1:503511169119:web:0506b453e1d66f8bdec3ea"
+};
+// ═══════════════════════════════════════════════════════════════════════════
+
+// ── STATE ──────────────────────────────────────────────────────────────────
+const S = {
+  view: 'dashboard',
+  deals: [], societies: [],
+  dealPanel: null, socPanel: null,
+  calView: 'semana',
+  maWeek: 0, corpWeek: 0,
+  showFin: false,
+  dragId: null,
+  modal: null,
+  charts: {},
+};
+
+// ── FIREBASE ───────────────────────────────────────────────────────────────
+let db = null;
+function initFirebase() {
+  try {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.firestore();
+    db.collection('deals').onSnapshot(snap => {
+      S.deals = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      render();
+    }, err => console.warn('deals listener:', err));
+    db.collection('societies').onSnapshot(snap => {
+      S.societies = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      render();
+    }, err => console.warn('societies listener:', err));
+  } catch(e) {
+    console.warn('Firebase init failed — running in offline demo mode.', e);
+  }
+}
+
+function ts() { return firebase.firestore.FieldValue.serverTimestamp(); }
+
+async function saveDeal(deal) {
+  if (!db) return;
+  const { id, ...data } = deal;
+  data.updatedAt = ts();
+  if (id) await db.collection('deals').doc(id).set(data, { merge: true });
+  else { const r = await db.collection('deals').add({ ...data, createdAt: ts() }); return r.id; }
+}
+async function saveSoc(soc) {
+  if (!db) return;
+  const { id, ...data } = soc;
+  data.updatedAt = ts();
+  if (id) await db.collection('societies').doc(id).set(data, { merge: true });
+  else { const r = await db.collection('societies').add({ ...data, createdAt: ts() }); return r.id; }
+}
+async function delDeal(id) { if (db) await db.collection('deals').doc(id).delete(); }
+async function delSoc(id) { if (db) await db.collection('societies').doc(id).delete(); }
+
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+const autoSaveDeal = debounce(saveDeal, 500);
+const autoSaveSoc  = debounce(saveSoc, 500);
+
+// ── CONSTANTS ──────────────────────────────────────────────────────────────
+const PHASES = [
+  { id: 'dd',          label: 'Due Diligence' },
+  { id: 'negociacion', label: 'Negociación' },
+  { id: 'firma',       label: 'Firma (SPA/APA)' },
+  { id: 'closing',     label: 'Closing' },
+  { id: 'post',        label: 'Post-closing' },
+  { id: 'pausa',       label: 'En pausa' },
+  { id: 'fin',         label: 'Finalizado' },
+];
+const ROLES = [
+  { id: 'comprador', label: 'Asesor comprador' },
+  { id: 'vendedor',  label: 'Asesor vendedor' },
+  { id: 'dd',        label: 'Solo DD' },
+];
+const SECTORS = ['Tecnología','Industrial','Energía','Alimentación','Inmobiliario','Sanidad','Financiero','Hostelería','Retail','Otro'];
+const TASK_TYPES = ['Acta Consejo','Acta Junta','Elevar a público','Inscripción RM','Renovación cargo','Depósito cuentas','Poder','Otro'];
+const TASK_STATUS = ['Pendiente','En curso','Completado'];
+
+// ── HELPERS ────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function nid() { return '_' + Math.random().toString(36).slice(2,9); }
+function todayIso() { return new Date().toISOString().slice(0,10); }
+
+function weekDays(offset) {
+  const now = new Date();
+  const mon = new Date(now);
+  mon.setDate(now.getDate() - (now.getDay()||7) + 1 + offset * 7);
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(mon); d.setDate(mon.getDate() + i);
+    return { iso: d.toISOString().slice(0,10), n: d.getDate(), name: ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][i] };
+  });
+}
+
+function socStatus(s) {
+  const pending = (s.tasks||[]).filter(t => t.status !== 'Completado');
+  if (!pending.length) return 'green';
+  const now = new Date();
+  const urgent = pending.some(t => t.deadline && (new Date(t.deadline) - now) / 86400000 < 7);
+  return urgent ? 'red' : 'amber';
+}
+
+function dealEvents() {
+  const evts = [];
+  S.deals.forEach(d => (d.deadlines||[]).forEach(dl => {
+    if (dl.date) evts.push({ date: dl.date.slice(0,10), type: 'ma', title: `${d.name||'Deal'} — ${dl.label||'Deadline'}`, urgent: dl.status === 'red' });
+  }));
+  return evts;
+}
+function socEvents() {
+  const evts = [];
+  S.societies.forEach(s => (s.events||[]).forEach(e => {
+    if (e.date) evts.push({ date: e.date.slice(0,10), type: 'corp', title: `${(s.name||'').split(',')[0]} — ${e.label||'Evento'}` });
+  }));
+  return evts;
+}
+function allEvents() { return [...dealEvents(), ...socEvents()]; }
+
+function getAlerts() {
+  const all = [];
+  const now = new Date();
+  S.deals.forEach(d => (d.deadlines||[]).forEach(dl => {
+    if (!dl.date) return;
+    const diff = (new Date(dl.date) - now) / 86400000;
+    if (diff < 14) all.push({ level: diff < 3 ? 'red' : 'amber', module: 'M&A', label: `${d.name||'Deal'} — ${dl.label||'Deadline'}`, diff });
+  }));
+  S.societies.forEach(s => (s.tasks||[]).forEach(t => {
+    if (!t.deadline || t.status === 'Completado') return;
+    const diff = (new Date(t.deadline) - now) / 86400000;
+    if (diff < 14) all.push({ level: diff < 3 ? 'red' : 'amber', module: 'Corporate', label: `${s.name||'Sociedad'} — ${t.type||'Tarea'}`, diff });
+  }));
+  return all.sort((a,b) => a.diff - b.diff).slice(0,5);
+}
+
+function diffLabel(d) {
+  if (d < 0) return 'vencido';
+  if (d < 1) return 'hoy';
+  if (d < 2) return 'mañana';
+  return `en ${Math.ceil(d)} días`;
+}
+
+// ── ICONS ──────────────────────────────────────────────────────────────────
+const IC = {
+  dash:    '<path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>',
+  brief:   '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M3 13h18"/>',
+  bldg:    '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 8h.01M9 12h.01M9 16h.01M15 8h.01M15 12h.01M15 16h.01"/>',
+  cal:     '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  plus:    '<path d="M12 5v14M5 12h14"/>',
+  x:       '<path d="M18 6L6 18M6 6l12 12"/>',
+  chevD:   '<path d="M6 9l6 6 6-6"/>',
+  chevR:   '<path d="M9 6l6 6-6 6"/>',
+  chk:     '<path d="M20 6L9 17l-5-5"/>',
+  warn:    '<path d="M10.3 3.7L1.7 18a2 2 0 001.7 3h17.2a2 2 0 001.7-3L13.7 3.7a2 2 0 00-3.4 0z"/><path d="M12 9v5M12 18h.01"/>',
+  doc:     '<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  left:    '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+  right:   '<path d="M5 12h14M12 5l7 7-7 7"/>',
+  filter:  '<path d="M3 6h18M6 12h12M10 18h4"/>',
+  trash:   '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/>',
+  inbox:   '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z"/>',
+  cog:     '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09c-.66 0-1.26.39-1.51 1z"/>',
+};
+function ic(name, size=16, color='currentColor') {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">${IC[name]||''}</svg>`;
+}
+function logo() {
+  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 4h6v16H4V4z" fill="#3b82f6"/><path d="M13 4l7 16h-3.5L9.5 4H13z" fill="#60a5fa"/><path d="M4 4h6v3H4V4z" fill="#93c5fd"/></svg>`;
+}
+
+// ── RENDER HELPERS ─────────────────────────────────────────────────────────
+function pill(role) {
+  const m = { comprador:['pill-buy','Asesor comprador'], vendedor:['pill-sel','Asesor vendedor'], dd:['pill-dd','Solo DD'] }[role]||['pill-dd',role];
+  return `<span class="pill ${m[0]}">${m[1]}</span>`;
+}
+function badge(st) {
+  const m = { green:['badge-g','● Al día'], amber:['badge-a','● Atención'], red:['badge-r','● Urgente'] }[st]||['badge-g',st];
+  return `<span class="badge ${m[0]}">${m[1]}</span>`;
+}
+function tbadge(st) {
+  const cls = { 'Pendiente':'tb-p','En curso':'tb-c','Completado':'tb-d' }[st]||'tb-p';
+  return `<span class="tbadge ${cls}">${st}</span>`;
+}
+function pbar(v, t, color='var(--accent)', h=4) {
+  const p = t ? Math.round(v/t*100) : 0;
+  return `<div class="pbar" style="height:${h}px"><div class="pfill" style="width:${p}%;height:${h}px;background:${color}"></div></div>`;
+}
+
+function sec(id, title, cnt, body, open=true) {
+  return `<div class="sec">
+    <div class="sec-hd" onclick="toggleSec('${id}')">
+      <div class="sec-ht">${title}${cnt!=null&&cnt!==''?`<span class="sec-cnt">${cnt}</span>`:''}</div>
+      <span class="sec-chev${open?'':' closed'}" id="sc-${id}">${ic('chevD',15,'#64748b')}</span>
+    </div>
+    <div class="sec-body" id="sb-${id}"${open?'':' style="display:none"'}>${body}</div>
+  </div>`;
+}
+
+// ── WEEK STRIP ─────────────────────────────────────────────────────────────
+function weekStrip(offset, filter, weekAttr) {
+  const days = weekDays(offset);
+  const todayStr = todayIso();
+  const evts = allEvents().filter(e => !filter || e.type === filter);
+  const from = days[0], to = days[6];
+  const mFmt = d => new Date(d.iso+'T12:00').toLocaleString('es-ES',{month:'short'});
+  const wLabel = `${from.n} ${mFmt(from)} – ${to.n} ${mFmt(to)}`;
+  return `<div class="card" style="margin-bottom:16px;padding:14px 16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <span style="font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--text3)">Semana ${wLabel}</span>
+      <div style="display:flex;gap:4px">
+        <button class="btn-icon" data-wk="prev" data-wmod="${weekAttr}">${ic('left',14)}</button>
+        <button class="btn-icon" data-wk="next" data-wmod="${weekAttr}">${ic('right',14)}</button>
+      </div>
+    </div>
+    <div class="week-strip">${days.map(d => {
+      const de = evts.filter(e => e.date === d.iso);
+      return `<div class="wday${d.iso===todayStr?' today':''}">
+        <div class="wday-head"><span class="wday-name">${d.name}</span><span class="wday-num">${d.n}</span></div>
+        ${de.length ? de.slice(0,3).map(e => `<div class="evt-chip${e.urgent?' urg':e.type==='corp'?' corp':''}"><span class="evt-title">${e.title}</span></div>`).join('') : `<div class="wday-empty">—</div>`}
+      </div>`;
+    }).join('')}</div>
+  </div>`;
+}
+
+// ── MONTH CALENDAR ─────────────────────────────────────────────────────────
+function monthCal() {
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth();
+  const dim = new Date(y, m+1, 0).getDate();
+  let sd = new Date(y, m, 1).getDay(); sd = sd === 0 ? 6 : sd - 1;
+  const todayStr = todayIso();
+  const evts = allEvents();
+  const cells = [];
+  for (let i = 0; i < sd; i++) cells.push({ pad: true, n: new Date(y, m, -sd+i+1).getDate() });
+  for (let d = 1; d <= dim; d++) {
+    const iso = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    cells.push({ n: d, iso, evts: evts.filter(e => e.date === iso), today: iso === todayStr });
+  }
+  while (cells.length % 7 !== 0) cells.push({ pad: true, n: cells.length - sd - dim + 1 });
+  return `<div class="mcal-dows">${['L','M','X','J','V','S','D'].map(d=>`<div class="mcal-dow">${d}</div>`).join('')}</div>
+  <div class="mcal-grid">${cells.map(c => {
+    if (c.pad) return `<div class="mcal-cell pad"><div class="mcal-num">${c.n}</div></div>`;
+    return `<div class="mcal-cell${c.today?' today':''}">
+      <div class="mcal-num">${c.n}</div>
+      ${(c.evts||[]).slice(0,3).map(e => {
+        const col = e.urgent ? 'var(--red)' : e.type==='corp' ? 'var(--amber)' : 'var(--accent)';
+        const fg = e.urgent ? '#fca5a5' : e.type==='corp' ? '#fcd34d' : '#a5c4ff';
+        return `<div class="mcal-evt" style="border-color:${col};background:${col}1a;color:${fg}">${e.title}</div>`;
+      }).join('')}
+      ${(c.evts||[]).length > 3 ? `<div class="mcal-more">+${c.evts.length-3}</div>` : ''}
+    </div>`;
+  }).join('')}</div>`;
+}
+
+// ── DASHBOARD ──────────────────────────────────────────────────────────────
+function renderDash() {
+  const deals = S.deals, socs = S.societies;
+  const active = deals.filter(d => !['fin','pausa'].includes(d.phase));
+  const now = new Date();
+  const allDls = [];
+  deals.forEach(d => (d.deadlines||[]).forEach(dl => { if (dl.date) allDls.push({ name: d.name||'Deal', date: new Date(dl.date), label: dl.label||'' }); }));
+  allDls.sort((a,b) => a.date - b.date);
+  const nextDl = allDls.find(a => a.date >= now);
+  const nextLabel = nextDl ? `${nextDl.name} — ${nextDl.date.toLocaleDateString('es-ES',{day:'numeric',month:'short'})}` : '—';
+  const dateStr = now.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+  const alerts = getAlerts();
+
+  return `<div class="page">
+    <div style="margin-bottom:24px">
+      <div style="font-size:22px;font-weight:700;letter-spacing:-0.025em">Dashboard</div>
+      <div style="font-size:13px;color:var(--text3);margin-top:3px">${dateStr.charAt(0).toUpperCase()+dateStr.slice(1)}</div>
+    </div>
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">${ic('brief',13)} Operaciones M&amp;A activas</div>
+        <div class="stat-val">${active.length}<span class="stat-suf">/ ${deals.length} total</span></div>
+        <div class="stat-detail">
+          <strong>${deals.filter(d=>d.phase==='dd').length}</strong> DD ·
+          <strong>${deals.filter(d=>d.phase==='negociacion').length}</strong> Negoc. ·
+          <strong>${deals.filter(d=>d.phase==='closing').length}</strong> Closing
+        </div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">${ic('bldg',13)} Sociedades en seguimiento</div>
+        <div class="stat-val">${socs.length}<span class="stat-suf">sociedades</span></div>
+        <div class="stat-detail">
+          <strong>${socs.filter(s=>socStatus(s)==='green').length}</strong> al día ·
+          <strong>${socs.filter(s=>socStatus(s)==='amber').length}</strong> atención ·
+          <strong>${socs.filter(s=>socStatus(s)==='red').length}</strong> urgente
+        </div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">${ic('warn',13)} Próximo deadline global</div>
+        <div class="stat-val" style="font-size:${nextLabel.length>20?'15':'20'}px;line-height:1.3;margin-top:4px">${nextLabel}</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:24px">
+      <div class="cal-head">
+        <span style="font-size:14px;font-weight:600">Agenda</span>
+        <div class="cal-legend">
+          <span><span class="ldot" style="background:var(--accent)"></span>M&amp;A</span>
+          <span><span class="ldot" style="background:var(--amber)"></span>Corporate</span>
+          <span><span class="ldot" style="background:var(--red)"></span>Urgente</span>
+        </div>
+        <div class="cal-toggles">
+          <button class="${S.calView==='semana'?'on':''}" data-cal="semana">Semana</button>
+          <button class="${S.calView==='mes'?'on':''}" data-cal="mes">Mes</button>
+        </div>
+      </div>
+      ${S.calView==='semana' ? weekStrip(0, null, 'dash') : monthCal()}
+    </div>
+
+    <div class="charts-row">
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Operaciones M&amp;A por fase</div><div class="card-sub">Distribución de la cartera</div></div></div>
+        <div style="position:relative;height:190px">
+          ${deals.length ? `<canvas id="ch-donut"></canvas>` : `<div class="empty" style="padding:20px"><div class="empty-s">Sin operaciones registradas</div></div>`}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Tareas corporativas por estado</div><div class="card-sub">Total entre todas las sociedades</div></div></div>
+        <div style="position:relative;height:190px">
+          ${socs.length ? `<canvas id="ch-bar"></canvas>` : `<div class="empty" style="padding:20px"><div class="empty-s">Sin sociedades registradas</div></div>`}
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="alert-title">${ic('warn',15,'#ef4444')} Alertas y urgencias <span class="ac">${alerts.length}</span></div>
+      ${alerts.length ? alerts.map(a => `<div class="alert-row${a.level==='amber'?' am':''}">
+        <div class="alert-when">${diffLabel(a.diff)}</div>
+        <div class="alert-mod">${a.module}</div>
+        <div class="alert-lbl">${a.label}</div>
+        ${ic('chevR',14,'#64748b')}
+      </div>`).join('') : `<div class="card" style="padding:18px;text-align:center;color:var(--text3);font-size:13px">Sin alertas próximas — todo bajo control ✓</div>`}
+    </div>
+  </div>`;
+}
+
+function initCharts() {
+  const dc = document.getElementById('ch-donut');
+  if (dc && S.deals.length) {
+    if (S.charts.donut) S.charts.donut.destroy();
+    const labels=[], data=[], colors=['#3b82f6','#60a5fa','#a78bfa','#34d399','#fbbf24','#6b7280','#374151'];
+    PHASES.forEach((p,i) => { const n = S.deals.filter(d=>d.phase===p.id).length; if(n){labels.push(p.label);data.push(n);} });
+    S.charts.donut = new Chart(dc, {
+      type:'doughnut', data:{ labels, datasets:[{ data, backgroundColor:labels.map((_,i)=>colors[i%7]), borderWidth:0, hoverOffset:4 }] },
+      options:{ responsive:true, maintainAspectRatio:false, cutout:'68%',
+        plugins:{ legend:{ position:'right', labels:{ color:'#94a3b8', font:{ family:'Inter',size:11 }, padding:8, boxWidth:10 } } } }
+    });
+  }
+  const bc = document.getElementById('ch-bar');
+  if (bc && S.societies.length) {
+    if (S.charts.bar) S.charts.bar.destroy();
+    const tm = { 'Pendiente':0, 'En curso':0, 'Completado':0 };
+    S.societies.forEach(s => (s.tasks||[]).forEach(t => { if(tm[t.status]!==undefined) tm[t.status]++; }));
+    S.charts.bar = new Chart(bc, {
+      type:'bar',
+      data:{ labels:['Tareas'], datasets:[
+        { label:'Pendiente', data:[tm['Pendiente']], backgroundColor:'#ef4444bb' },
+        { label:'En curso',  data:[tm['En curso']],  backgroundColor:'#f59e0bbb' },
+        { label:'Completado',data:[tm['Completado']],backgroundColor:'#22c55ebb' },
+      ]},
+      options:{ responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{ labels:{ color:'#94a3b8', font:{ family:'Inter',size:11 }, boxWidth:10 } } },
+        scales:{ x:{ stacked:true, grid:{ color:'rgba(255,255,255,0.04)' }, ticks:{ color:'#64748b' } },
+                 y:{ stacked:true, grid:{ color:'rgba(255,255,255,0.04)' }, ticks:{ color:'#64748b' } } } }
+    });
+  }
+}
+
+// ── M&A VIEW ───────────────────────────────────────────────────────────────
+function renderMA() {
+  const phases = S.showFin ? PHASES : PHASES.filter(p => p.id !== 'fin');
+  const cols = phases.map(ph => {
+    const pDeals = S.deals.filter(d => d.phase === ph.id);
+    return `<div class="kcol" data-phase="${ph.id}">
+      <div class="kcol-head"><h4>${ph.label}</h4><span class="kcnt">${pDeals.length}</span></div>
+      <div class="kcards" id="kc-${ph.id}"
+        ondragover="event.preventDefault();document.querySelectorAll('.kcards').forEach(c=>c.classList.remove('drag-over'));this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')"
+        ondrop="onDrop(event,'${ph.id}')">
+        ${pDeals.length ? pDeals.map(d => dealCard(d)).join('') : `<div class="k-empty">Sin deals</div>`}
+      </div>
+    </div>`;
+  }).join('');
+
+  return `<div style="display:flex;flex-direction:column;height:100%;overflow:hidden">
+    <div class="ma-content" style="padding:18px 24px 0;flex-shrink:0">
+      <div class="fbar">
+        <div class="fbar-l">
+          <button class="btn-g on">Todos</button>
+          <button class="btn-g">Comprador</button>
+          <button class="btn-g">Vendedor</button>
+          <button class="btn-g">Solo DD</button>
+        </div>
+        <div class="fbar-r">
+          <button class="btn-g" data-act="toggle-fin">${S.showFin?'Ocultar Finalizado':'Ver Finalizado'}</button>
+          <button class="btn-p" data-act="new-deal">${ic('plus',14)} Nuevo deal</button>
+        </div>
+      </div>
+      ${weekStrip(S.maWeek, 'ma', 'ma')}
+    </div>
+    <div style="flex:1;min-height:0;padding:0 24px 18px;overflow:hidden;display:flex;flex-direction:column">
+      <div class="kanban-outer"><div class="kanban">${cols}</div></div>
+    </div>
+    ${S.dealPanel ? dealPanel(S.dealPanel) : ''}
+  </div>`;
+}
+
+function dealCard(d) {
+  const ck = d.checklist||[], done = ck.filter(c=>c.done).length;
+  const uc = d.urgency==='red'?'urg-r':d.urgency==='amber'?'urg-a':'';
+  const dc = d.urgency==='red'?'urg':d.urgency==='amber'?'am':'';
+  const nxt = (d.deadlines||[]).filter(dl=>dl.date>=todayIso()).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const dlStr = nxt ? new Date(nxt.date+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'}) : '—';
+  return `<div class="dcard ${uc}${S.dealPanel===d.id?' active':''}" draggable="true"
+    data-act="open-deal" data-id="${d.id}" ondragstart="onDragStart(event,'${d.id}')">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-bottom:2px">
+      <div class="dcard-name">${esc(d.name||'Sin nombre')}</div>
+      ${pill(d.role)}
+    </div>
+    <div class="dcard-parties"><b>Compra:</b> ${esc(d.buyer||'—')}<br><b>Venta:</b> ${esc(d.seller||'—')}</div>
+    ${ck.length ? pbar(done,ck.length,'var(--accent)',3) : ''}
+    <div class="dcard-foot">
+      <span class="dcard-dl ${dc}">${ic('cal',11)} ${dlStr}</span>
+      <span class="dcard-ck">${done}/${ck.length} ✓</span>
+    </div>
+  </div>`;
+}
+
+function dealPanel(id) {
+  const d = S.deals.find(x => x.id === id);
+  if (!d) return '';
+  const ck = d.checklist||[], done = ck.filter(c=>c.done).length;
+  const phaseLbl = PHASES.find(p=>p.id===d.phase)?.label||d.phase;
+
+  const identBody = `<table class="kv"><tbody>
+    <tr><td>Nombre</td><td><input class="field-inline" value="${esc(d.name||'')}" data-df="name" data-did="${id}" style="width:100%"></td></tr>
+    <tr><td>Rol</td><td><select class="field-inline" data-df="role" data-did="${id}">${ROLES.map(r=>`<option value="${r.id}"${d.role===r.id?' selected':''}>${r.label}</option>`).join('')}</select></td></tr>
+    <tr><td>Sector</td><td><input class="field-inline" value="${esc(d.sector||'')}" data-df="sector" data-did="${id}" style="width:100%"></td></tr>
+    <tr><td>Fase</td><td><select class="field-inline" data-df="phase" data-did="${id}">${PHASES.map(p=>`<option value="${p.id}"${d.phase===p.id?' selected':''}>${p.label}</option>`).join('')}</select></td></tr>
+  </tbody></table>`;
+
+  const partiesBody = `<table class="kv"><tbody>
+    <tr><td>Comprador</td><td><input class="field-inline" value="${esc(d.buyer||'')}" data-df="buyer" data-did="${id}" style="width:100%"></td></tr>
+    <tr><td>Vendedor</td><td><input class="field-inline" value="${esc(d.seller||'')}" data-df="seller" data-did="${id}" style="width:100%"></td></tr>
+    <tr><td>Target</td><td><input class="field-inline" value="${esc(d.target||'')}" data-df="target" data-did="${id}" style="width:100%"></td></tr>
+  </tbody></table>`;
+
+  const dlBody = `${(d.deadlines||[]).map((dl,i) => {
+    const col = {green:'var(--green)',amber:'var(--amber)',red:'var(--red)'}[dl.status]||'var(--accent)';
+    return `<div class="dl-row" style="border-left-color:${col}"><span>${esc(dl.label||'Deadline')}</span><span class="dl-date">${dl.date||''}</span></div>`;
+  }).join('')}
+  <button class="btn-g" style="margin-top:8px;font-size:12px" data-act="add-dl" data-did="${id}">${ic('plus',12)} Añadir deadline</button>`;
+
+  const ckBody = `<div class="ck-prog">
+    <span class="ck-pct">${ck.length?Math.round(done/ck.length*100):0}%</span>
+    <div style="flex:1">${pbar(done,ck.length||1,'var(--green)',6)}</div>
+  </div>
+  <div class="cklist">${ck.map((c,i) => `<div class="ck-row${c.done?' done':''}" data-act="ck-toggle" data-did="${id}" data-idx="${i}">
+    <div class="ck-box">${c.done?ic('chk',10,'#fff'):''}</div>
+    <span class="ck-lbl">${esc(c.label||'')}</span>
+  </div>`).join('')}</div>
+  <button class="btn-g" style="margin-top:8px;font-size:12px" data-act="add-ck" data-did="${id}">${ic('plus',12)} Añadir ítem</button>`;
+
+  const docsBody = (d.documents||[]).length ? (d.documents||[]).map(doc=>`<div class="doc-row">
+    <div class="doc-ico">${ic('doc',14)}</div>
+    <div style="flex:1;min-width:0"><div class="doc-name">${esc(doc.name||'')}</div><div class="doc-sz">${esc(doc.size||'')}</div></div>
+  </div>`).join('') : `<div class="notes-txt" style="color:var(--text3)">Sin documentos vinculados.</div>`;
+
+  const notesBody = `<textarea rows="5" class="field-inline" data-df="notes" data-did="${id}" style="width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--r-sm);resize:vertical">${esc(d.notes||'')}</textarea>`;
+
+  return `<div class="overlay" data-act="close-panel">
+    <div class="panel" onclick="event.stopPropagation()">
+      <div class="panel-hd">
+        <div style="flex:1;min-width:0">
+          <div class="panel-ey">M&amp;A · ${phaseLbl}</div>
+          <div class="panel-title">${esc(d.name||'Sin nombre')}</div>
+          <div class="panel-meta">${pill(d.role)}</div>
+        </div>
+        <button class="btn-icon" data-act="close-panel">${ic('x',16)}</button>
+      </div>
+      <div class="panel-body">
+        ${sec('dp-id-'+id,'Identificación','',identBody)}
+        ${sec('dp-pt-'+id,'Partes','',partiesBody)}
+        ${sec('dp-dl-'+id,'Deadlines clave',(d.deadlines||[]).length,dlBody)}
+        ${sec('dp-ck-'+id,'Closing checklist',`${done}/${ck.length}`,ckBody)}
+        ${sec('dp-dc-'+id,'Documentos',(d.documents||[]).length,docsBody,false)}
+        ${sec('dp-nt-'+id,'Notas','',notesBody,false)}
+        <div style="padding:14px 20px;display:flex;justify-content:flex-end">
+          <button class="btn-g" style="color:var(--red);border-color:rgba(239,68,68,0.3)" data-act="del-deal" data-id="${id}">${ic('trash',13)} Eliminar</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── CORPORATE VIEW ─────────────────────────────────────────────────────────
+function renderCorp() {
+  const socs = S.societies;
+  return `<div style="display:flex;flex-direction:column;height:100%;overflow:hidden">
+    <div class="corp-content scroll-area" style="padding:18px 24px;flex:1">
+      <div class="fbar">
+        <div class="fbar-l">
+          <button class="btn-g on">Todas <span style="opacity:0.5;margin-left:4px">${socs.length}</span></button>
+          <button class="btn-g">Al día <span style="opacity:0.5;margin-left:4px">${socs.filter(s=>socStatus(s)==='green').length}</span></button>
+          <button class="btn-g">Atención <span style="opacity:0.5;margin-left:4px">${socs.filter(s=>socStatus(s)==='amber').length}</span></button>
+          <button class="btn-g">Urgente <span style="opacity:0.5;margin-left:4px">${socs.filter(s=>socStatus(s)==='red').length}</span></button>
+        </div>
+        <div class="fbar-r"><button class="btn-p" data-act="new-soc">${ic('plus',14)} Nueva sociedad</button></div>
+      </div>
+      ${weekStrip(S.corpWeek, 'corp', 'corp')}
+      ${socs.length ? `<div class="corp-grid">${socs.map(s=>socCard(s)).join('')}</div>` : `
+        <div class="empty">
+          <div class="empty-ico">${ic('bldg',24,'var(--text3)')}</div>
+          <div class="empty-h">Sin sociedades</div>
+          <div class="empty-s">Añade tu primera sociedad para comenzar el seguimiento secretarial.</div>
+          <button class="btn-p" data-act="new-soc">${ic('plus',14)} Nueva sociedad</button>
+        </div>`}
+    </div>
+    ${S.socPanel ? socPanel(S.socPanel) : ''}
+  </div>`;
+}
+
+function socCard(s) {
+  const tasks = s.tasks||[], done = tasks.filter(t=>t.status==='Completado').length;
+  const pending = tasks.filter(t=>t.status!=='Completado').length;
+  const st = socStatus(s);
+  const nxt = (s.events||[]).filter(e=>e.date).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  return `<div class="scard${S.socPanel===s.id?' active':''}" data-act="open-soc" data-id="${s.id}">
+    <div class="scard-head">
+      <div><div class="scard-name">${esc(s.name||'Sin nombre')}</div>${s.cif?`<div class="scard-cif">CIF ${esc(s.cif)}</div>`:''}</div>
+      ${badge(st)}
+    </div>
+    <div class="scard-stat">${ic('chk',13)} ${pending?`<span><strong>${pending}</strong> ${pending===1?'tarea pendiente':'tareas pendientes'}</span>`:`<span>Sin tareas pendientes</span>`}</div>
+    <div class="scard-stat">${ic('cal',13)} ${nxt?`<span><strong>${nxt.date}</strong> · ${esc(nxt.label||'')}</span>`:`<span style="opacity:0.5">Sin eventos próximos</span>`}</div>
+    <div class="scard-pg"><span class="scard-pgn">${done}/${tasks.length}</span><div style="flex:1">${pbar(done,tasks.length||1,'var(--amber)',3)}</div></div>
+  </div>`;
+}
+
+function socPanel(id) {
+  const s = S.societies.find(x => x.id === id);
+  if (!s) return '';
+  const tasks = s.tasks||[];
+
+  const identBody = `<table class="kv"><tbody>
+    <tr><td>Denominación</td><td><input class="field-inline" value="${esc(s.name||'')}" data-sf="name" data-sid="${id}" style="width:100%"></td></tr>
+    <tr><td>CIF</td><td><input class="field-inline" value="${esc(s.cif||'')}" data-sf="cif" data-sid="${id}" style="width:100%"></td></tr>
+    <tr><td>Domicilio</td><td><input class="field-inline" value="${esc(s.address||'')}" data-sf="address" data-sid="${id}" style="width:100%"></td></tr>
+    <tr><td>Administrador</td><td><input class="field-inline" value="${esc(s.administrator||'')}" data-sf="administrator" data-sid="${id}" style="width:100%"></td></tr>
+    <tr><td>Secretario</td><td><input class="field-inline" value="${esc(s.secretary||'')}" data-sf="secretary" data-sid="${id}" style="width:100%"></td></tr>
+  </tbody></table>`;
+
+  const taskBody = `<div class="task-list">${tasks.map((t,i) => `<div class="task-row">
+    <div class="task-top">
+      <span class="task-type">${esc(t.type||'Tarea')}</span>
+      <span class="task-date">${t.deadline||''}</span>
+      <span data-act="cycle-task" data-sid="${id}" data-tidx="${i}" style="cursor:pointer">${tbadge(t.status)}</span>
+    </div>
+    ${t.notes?`<div class="task-notes">${esc(t.notes)}</div>`:''}
+  </div>`).join('')}</div>
+  <button class="btn-g" style="margin-top:10px;font-size:12px;width:100%;justify-content:center" data-act="add-task" data-sid="${id}">${ic('plus',12)} Añadir tarea</button>`;
+
+  const evtBody = `${(s.events||[]).map(e=>`<div class="dl-row" style="border-left-color:var(--amber)"><span>${esc(e.label||'')}</span><span class="dl-date">${e.date||''}</span></div>`).join('')}
+  <button class="btn-g" style="margin-top:8px;font-size:12px" data-act="add-evt" data-sid="${id}">${ic('plus',12)} Añadir evento</button>`;
+
+  const docsBody = (s.documents||[]).length ? (s.documents||[]).map(doc=>`<div class="doc-row">
+    <div class="doc-ico" style="background:rgba(245,158,11,0.1);color:var(--amber)">${ic('doc',14)}</div>
+    <div style="flex:1;min-width:0"><div class="doc-name">${esc(doc.name||'')}</div><div class="doc-sz">${esc(doc.size||'')}</div></div>
+  </div>`).join('') : `<div class="notes-txt" style="color:var(--text3)">Sin documentos vinculados.</div>`;
+
+  const notesBody = `<textarea rows="5" class="field-inline" data-sf="notes" data-sid="${id}" style="width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--r-sm);resize:vertical">${esc(s.notes||'')}</textarea>`;
+
+  return `<div class="overlay" data-act="close-panel">
+    <div class="panel" onclick="event.stopPropagation()">
+      <div class="panel-hd">
+        <div style="flex:1;min-width:0">
+          <div class="panel-ey corp">Corporate · Sociedad</div>
+          <div class="panel-title">${esc(s.name||'Sin nombre')}</div>
+          <div class="panel-meta">${s.cif?`<span style="font-size:11px;opacity:0.6">CIF ${esc(s.cif)}</span> · `:''} ${badge(socStatus(s))}</div>
+        </div>
+        <button class="btn-icon" data-act="close-panel">${ic('x',16)}</button>
+      </div>
+      <div class="panel-body">
+        ${sec('sp-id-'+id,'Identificación','',identBody)}
+        ${sec('sp-tk-'+id,'Tareas',tasks.length,taskBody)}
+        ${sec('sp-ev-'+id,'Próximos eventos',(s.events||[]).length,evtBody,(s.events||[]).length>0)}
+        ${sec('sp-dc-'+id,'Documentos',(s.documents||[]).length,docsBody,false)}
+        ${sec('sp-nt-'+id,'Notas','',notesBody,false)}
+        <div style="padding:14px 20px;display:flex;justify-content:flex-end">
+          <button class="btn-g" style="color:var(--red);border-color:rgba(239,68,68,0.3)" data-act="del-soc" data-id="${id}">${ic('trash',13)} Eliminar</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── MODALS ─────────────────────────────────────────────────────────────────
+function renderModal() {
+  if (!S.modal) return '';
+  if (S.modal === 'new-deal') return `<div class="modal-bg" data-act="close-modal">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-title">Nueva operación M&amp;A <button class="btn-icon" data-act="close-modal">${ic('x',16)}</button></div>
+      <lbl>Nombre / Codename *</lbl><input id="md-name" placeholder="Ej: Project Atlas">
+      <lbl>Rol</lbl><select id="md-role">${ROLES.map(r=>`<option value="${r.id}">${r.label}</option>`).join('')}</select>
+      <div class="form2">
+        <div><lbl>Comprador</lbl><input id="md-buyer" placeholder="Comprador"></div>
+        <div><lbl>Vendedor</lbl><input id="md-seller" placeholder="Vendedor"></div>
+      </div>
+      <div class="form2">
+        <div><lbl>Sector</lbl><select id="md-sector">${SECTORS.map(s=>`<option>${s}</option>`).join('')}</select></div>
+        <div><lbl>Fase</lbl><select id="md-phase">${PHASES.map(p=>`<option value="${p.id}">${p.label}</option>`).join('')}</select></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-g" data-act="close-modal">Cancelar</button>
+        <button class="btn-p" data-act="save-deal">Crear deal</button>
+      </div>
+    </div>
+  </div>`;
+  if (S.modal === 'new-soc') return `<div class="modal-bg" data-act="close-modal">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-title">Nueva sociedad <button class="btn-icon" data-act="close-modal">${ic('x',16)}</button></div>
+      <lbl>Denominación social *</lbl><input id="ms-name" placeholder="Ej: Greenpark Retiro, S.L.">
+      <div class="form2">
+        <div><lbl>CIF</lbl><input id="ms-cif" placeholder="B-00000000"></div>
+        <div><lbl>Administrador</lbl><input id="ms-admin" placeholder="Nombre"></div>
+      </div>
+      <lbl>Domicilio social</lbl><input id="ms-addr" placeholder="C/ Mayor 1, 28001 Madrid">
+      <lbl>Secretario/a</lbl><input id="ms-sec" placeholder="Nombre">
+      <div class="modal-foot">
+        <button class="btn-g" data-act="close-modal">Cancelar</button>
+        <button class="btn-p" data-act="save-soc">Crear sociedad</button>
+      </div>
+    </div>
+  </div>`;
+  return '';
+}
+
+// ── MAIN RENDER ────────────────────────────────────────────────────────────
+function render() {
+  const VIEW = { dashboard: renderDash, ma: renderMA, corp: renderCorp };
+  const viewHtml = (VIEW[S.view]||renderDash)();
+  const subMap = { ma:'M&amp;A · Deal Tracker', corp:'Corporate · Secretaría' };
+  const hdrSub = subMap[S.view]||'';
+  const nowStr = new Date().toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'long'});
+
+  document.getElementById('app').innerHTML = `
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="sidebar-logo">${logo()} DealDesk</div>
+        <nav class="sidebar-nav">
+          ${[['dashboard','Dashboard','dash'],['ma','M&A','brief'],['corp','Corporate','bldg']].map(([v,l,i]) =>
+            `<button class="nav-item${S.view===v?' active':''}" data-nav="${v}">${ic(i,17)} <span>${l}</span></button>`
+          ).join('')}
+        </nav>
+        <div class="sidebar-foot">
+          <button class="nav-item">${ic('inbox',17)} <span>Bandeja</span></button>
+          <button class="nav-item">${ic('cog',17)} <span>Ajustes</span></button>
+        </div>
+      </aside>
+      <div class="main">
+        <header class="hdr">
+          <div class="hdr-logo">${logo()} DealDesk
+            ${hdrSub?`<span class="hdr-sep">/</span><span class="hdr-sub">${hdrSub}</span>`:''}
+          </div>
+          <div class="hdr-right">
+            <span class="hdr-date">${nowStr.charAt(0).toUpperCase()+nowStr.slice(1)}</span>
+          </div>
+        </header>
+        ${viewHtml}
+      </div>
+    </div>
+    ${renderModal()}
+    <nav class="mob-nav">
+      ${[['dashboard','Dashboard','dash'],['ma','M&A','brief'],['corp','Corporate','bldg']].map(([v,l,i]) =>
+        `<button class="mob-nav-btn${S.view===v?' active':''}" data-nav="${v}">${ic(i,20)} ${l}</button>`
+      ).join('')}
+    </nav>`;
+
+  if (S.view === 'dashboard') setTimeout(initCharts, 60);
+}
+
+// ── DRAG & DROP ────────────────────────────────────────────────────────────
+function onDragStart(ev, id) {
+  S.dragId = id;
+  ev.dataTransfer.effectAllowed = 'move';
+}
+function onDrop(ev, phase) {
+  ev.preventDefault();
+  document.querySelectorAll('.kcards').forEach(c => c.classList.remove('drag-over'));
+  if (!S.dragId) return;
+  const deal = S.deals.find(d => d.id === S.dragId);
+  if (deal && deal.phase !== phase) {
+    deal.phase = phase;
+    autoSaveDeal(deal);
+    render();
+  }
+  S.dragId = null;
+}
+
+// ── SECTION TOGGLE ─────────────────────────────────────────────────────────
+function toggleSec(id) {
+  const body = document.getElementById('sb-'+id);
+  const chev = document.getElementById('sc-'+id);
+  if (!body) return;
+  const open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : '';
+  chev && chev.classList.toggle('closed', open);
+}
+
+// ── EVENTS ─────────────────────────────────────────────────────────────────
+document.addEventListener('click', ev => {
+  // Navigation
+  const navEl = ev.target.closest('[data-nav]');
+  if (navEl) { S.view = navEl.dataset.nav; S.dealPanel = null; S.socPanel = null; render(); return; }
+
+  // Week nav
+  const wkEl = ev.target.closest('[data-wk]');
+  if (wkEl) {
+    const dir = wkEl.dataset.wk === 'prev' ? -1 : 1;
+    const mod = wkEl.dataset.wmod;
+    if (mod === 'ma') S.maWeek += dir;
+    else if (mod === 'corp') S.corpWeek += dir;
+    render(); return;
+  }
+
+  // Calendar toggle
+  const calEl = ev.target.closest('[data-cal]');
+  if (calEl) { S.calView = calEl.dataset.cal; render(); return; }
+
+  // Actions
+  const el = ev.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act;
+
+  switch(act) {
+    case 'open-deal': S.dealPanel = el.dataset.id; render(); break;
+    case 'close-panel': S.dealPanel = null; S.socPanel = null; render(); break;
+    case 'open-soc': S.socPanel = el.dataset.id; render(); break;
+    case 'toggle-fin': S.showFin = !S.showFin; render(); break;
+    case 'new-deal': S.modal = 'new-deal'; render(); break;
+    case 'new-soc': S.modal = 'new-soc'; render(); break;
+    case 'close-modal': S.modal = null; render(); break;
+
+    case 'save-deal': {
+      const name = document.getElementById('md-name')?.value?.trim();
+      if (!name) { alert('El nombre es obligatorio.'); return; }
+      saveDeal({ name, role: document.getElementById('md-role')?.value||'comprador',
+        buyer: document.getElementById('md-buyer')?.value||'', seller: document.getElementById('md-seller')?.value||'',
+        sector: document.getElementById('md-sector')?.value||'', phase: document.getElementById('md-phase')?.value||'dd',
+        urgency:'green', deadlines:[], checklist:[], documents:[], notes:'' });
+      S.modal = null; render(); break;
+    }
+    case 'save-soc': {
+      const name = document.getElementById('ms-name')?.value?.trim();
+      if (!name) { alert('La denominación es obligatoria.'); return; }
+      saveSoc({ name, cif: document.getElementById('ms-cif')?.value||'',
+        address: document.getElementById('ms-addr')?.value||'',
+        administrator: document.getElementById('ms-admin')?.value||'',
+        secretary: document.getElementById('ms-sec')?.value||'',
+        tasks:[], events:[], documents:[], notes:'' });
+      S.modal = null; render(); break;
+    }
+
+    case 'del-deal': if (confirm('¿Eliminar esta operación?')) { delDeal(el.dataset.id); S.dealPanel = null; } break;
+    case 'del-soc': if (confirm('¿Eliminar esta sociedad?')) { delSoc(el.dataset.id); S.socPanel = null; } break;
+
+    case 'ck-toggle': {
+      const d = S.deals.find(x => x.id === el.dataset.did);
+      if (d && d.checklist) { d.checklist[+el.dataset.idx].done = !d.checklist[+el.dataset.idx].done; autoSaveDeal(d); render(); }
+      break;
+    }
+    case 'add-dl': {
+      const lbl = prompt('Nombre del deadline:'); if (!lbl) break;
+      const date = prompt('Fecha (YYYY-MM-DD):');
+      const d = S.deals.find(x => x.id === el.dataset.did);
+      if (d) { d.deadlines = d.deadlines||[]; d.deadlines.push({label:lbl,date:date||'',status:'green'}); autoSaveDeal(d); render(); }
+      break;
+    }
+    case 'add-ck': {
+      const lbl = prompt('Ítem del checklist:'); if (!lbl) break;
+      const d = S.deals.find(x => x.id === el.dataset.did);
+      if (d) { d.checklist = d.checklist||[]; d.checklist.push({label:lbl,done:false}); autoSaveDeal(d); render(); }
+      break;
+    }
+    case 'cycle-task': {
+      const s = S.societies.find(x => x.id === el.dataset.sid);
+      if (s && s.tasks) {
+        const order = TASK_STATUS;
+        const t = s.tasks[+el.dataset.tidx];
+        t.status = order[(order.indexOf(t.status)+1)%3];
+        autoSaveSoc(s); render();
+      }
+      break;
+    }
+    case 'add-task': {
+      const sid = el.dataset.sid;
+      const type = prompt('Tipo de tarea:\n'+TASK_TYPES.join(', ')); if (!type) break;
+      const deadline = prompt('Fecha límite (YYYY-MM-DD):');
+      const notes = prompt('Notas (opcional):') || '';
+      const s = S.societies.find(x => x.id === sid);
+      if (s) { s.tasks = s.tasks||[]; s.tasks.push({id:nid(),type,status:'Pendiente',deadline:deadline||'',notes}); autoSaveSoc(s); render(); }
+      break;
+    }
+    case 'add-evt': {
+      const sid = el.dataset.sid;
+      const lbl = prompt('Nombre del evento:'); if (!lbl) break;
+      const date = prompt('Fecha (YYYY-MM-DD):');
+      const s = S.societies.find(x => x.id === sid);
+      if (s) { s.events = s.events||[]; s.events.push({label:lbl,date:date||''}); autoSaveSoc(s); render(); }
+      break;
+    }
+  }
+});
+
+document.addEventListener('input', debounce(ev => {
+  const el = ev.target;
+  // Deal fields
+  if (el.dataset.df && el.dataset.did) {
+    const d = S.deals.find(x => x.id === el.dataset.did);
+    if (d) { d[el.dataset.df] = el.value; autoSaveDeal(d); }
+  }
+  // Society fields
+  if (el.dataset.sf && el.dataset.sid) {
+    const s = S.societies.find(x => x.id === el.dataset.sid);
+    if (s) { s[el.dataset.sf] = el.value; autoSaveSoc(s); }
+  }
+}, 300));
+
+document.addEventListener('change', ev => {
+  const el = ev.target;
+  if (el.dataset.df && el.dataset.did) {
+    const d = S.deals.find(x => x.id === el.dataset.did);
+    if (d) { d[el.dataset.df] = el.value; autoSaveDeal(d); if(el.dataset.df==='phase'||el.dataset.df==='role') render(); }
+  }
+  if (el.dataset.sf && el.dataset.sid) {
+    const s = S.societies.find(x => x.id === el.dataset.sid);
+    if (s) { s[el.dataset.sf] = el.value; autoSaveSoc(s); }
+  }
+});
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+render();
+initFirebase();
+</script>
+</body>
+</html>
